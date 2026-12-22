@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#FF1493" />
+    <meta name="robots" content="index,follow" />
+    <meta
+      name="description"
+      content="Bambino Baby Stroller – متجر لمنتجات ومستلزمات الأطفال وعربات البيبي، تصفح المنتجات واختر المناسب لك بسهولة."
+    />
+    <meta property="og:title" content="Bambino Baby Stroller" />
+    <meta
+      property="og:description"
+      content="Bambino Baby Stroller – متجر لمنتجات ومستلزمات الأطفال وعربات البيبي، تصفح المنتجات واختر المناسب لك بسهولة."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Bambino Baby Stroller" />
+    <meta property="og:locale" content="ar_EG" />
+    <meta property="og:image" content="/images/bambino-logo.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Bambino Baby Stroller" />
+    <meta
+      name="twitter:description"
+      content="Bambino Baby Stroller – متجر لمنتجات ومستلزمات الأطفال وعربات البيبي، تصفح المنتجات واختر المناسب لك بسهولة."
+    />
+    <meta name="twitter:image" content="/images/bambino-logo.png" />
+    <title>Bambino Baby Stroller</title>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="preload" as="image" href="/images/bambino-logo.png" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('bambino_theme_v1');
+          var isDark =
+            saved === 'dark' ||
+            (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (isDark) document.documentElement.classList.add('dark');
+        } catch (e) {}
+      })();
+    </script>
+    <style>
+      #bambino-boot-splash {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, #fff9fc 0%, #fff0f6 46%, #ffd6e8 100%);
+      }
+      html.dark #bambino-boot-splash {
+        background: linear-gradient(145deg, #190c14 0%, #321527 54%, #5a1038 100%);
+      }
+      #bambino-boot-splash .boot-crest {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+      }
+    </style>
+  </head>
+  <body class="bg-surface-warm text-ink dark:bg-surface-darkBg dark:text-ink-dark font-body antialiased selection:bg-brand-pink/20 selection:text-brand-deep">
+    <div id="root">
+      <div id="bambino-boot-splash">
+        <div class="boot-crest">
+          <img src="/images/bambino-logo.png" alt="Bambino Baby Stroller" style="height:64px;width:auto;object-fit:contain;" />
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
