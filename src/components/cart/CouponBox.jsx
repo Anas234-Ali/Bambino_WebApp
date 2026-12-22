@@ -8,13 +8,16 @@ export default function CouponBox({ customerPhone = '', compact = false }) {
   const { cartSummary, applyCoupon, removeCoupon } = useStore();
   const [codeInput, setCodeInput] = useState('');
   const [error, setError] = useState('');
+  const [checking, setChecking] = useState(false);
 
   const applied = cartSummary.appliedCoupon;
 
-  const handleApply = (e) => {
+  const handleApply = async (e) => {
     e?.preventDefault();
     setError('');
-    const res = applyCoupon(codeInput, customerPhone);
+    setChecking(true);
+    const res = await applyCoupon(codeInput, customerPhone);
+    setChecking(false);
     if (!res.ok) {
       setError(res.error);
       return;
@@ -79,10 +82,11 @@ export default function CouponBox({ customerPhone = '', compact = false }) {
         />
         <button
           type="button"
+          disabled={checking}
           onClick={handleApply}
-          className="btn-secondary py-2.5 px-4 text-xs sm:text-sm shrink-0"
+          className="btn-secondary py-2.5 px-4 text-xs sm:text-sm shrink-0 disabled:opacity-60"
         >
-          تطبيق
+          {checking ? '...' : 'تطبيق'}
         </button>
       </div>
       {error && (

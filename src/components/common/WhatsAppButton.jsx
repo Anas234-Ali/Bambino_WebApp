@@ -1,3 +1,4 @@
+import { useStore } from '../../context/StoreContext';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faWhatsapp } from '@fortawesome/free-brands-svg-icons';
 import { motion } from 'framer-motion';
@@ -5,7 +6,8 @@ import { buildWhatsAppUrl } from '../../utils/whatsapp';
 import { BRAND } from '../../utils/constants';
 
 export function FloatingWhatsApp() {
-  const href = buildWhatsAppUrl(`مرحباً ${BRAND.name}، أرغب في الاستفسار عن المنتجات المتاحة.`);
+  const { storeSettings } = useStore();
+  const href = buildWhatsAppUrl(`مرحباً ${BRAND.name}، أرغب في الاستفسار عن المنتجات المتاحة.`, storeSettings?.whatsappIntl);
 
   return (
     <motion.a
@@ -35,7 +37,8 @@ export default function WhatsAppButton({
   className = '',
   variant = 'solid',
 }) {
-  const url = href || buildWhatsAppUrl(`مرحباً ${BRAND.name}، أرغب في الاستفسار.`);
+  const { storeSettings } = useStore();
+  const url = href || buildWhatsAppUrl(`مرحباً ${BRAND.name}، أرغب في الاستفسار.`, storeSettings?.whatsappIntl);
   const styles =
     variant === 'outline'
       ? 'border border-whatsapp text-whatsapp hover:bg-whatsapp hover:text-white'

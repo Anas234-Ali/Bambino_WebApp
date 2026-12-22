@@ -12,15 +12,14 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { faWhatsapp } from '@fortawesome/free-brands-svg-icons';
 import { useStore } from '../../context/StoreContext';
+import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useToast } from '../../context/ToastContext';
+import { couponsApi, generateIdempotencyKey } from '../../services/api';
 import BrandLogo from '../../components/common/BrandLogo';
 import EmptyState from '../../components/common/EmptyState';
 import SeoManager from '../../components/common/SeoManager';
-import {
-  normalizeCouponCode,
-  validateAndCalculateCoupon,
-} from '../../services/couponService';
+import { normalizeCouponCode } from '../../services/couponService';
 import {
   formatDateTimeArabic,
   isValidEgyptianPhone,
@@ -60,7 +59,8 @@ const EGYPT_GOVERNORATES = [
 ];
 
 export default function CheckoutPage() {
-  const { cart, coupons, products, orders, createOrder, storeSettings } = useStore();
+  const { cart, orders, createOrder, storeSettings } = useStore();
+  const { user } = useAuth();
   const { t, lang } = useLanguage();
   const { showToast } = useToast();
   const isAr = lang === 'ar';
@@ -74,6 +74,7 @@ export default function CheckoutPage() {
   const addressRef = useRef(null);
   const hiddenReceiptRef = useRef(null);
   const submitLockRef = useRef(false);
+  const idempotencyKeyRef = useRef(generateIdempotencyKey());
 
   const isDirectBuy = !!location.state?.isDirectBuy;
   const fromCart = !!location.state?.fromCart;
@@ -104,12 +105,14 @@ export default function CheckoutPage() {
     [itemsToPurchase]
   );
 
-  const [customerName, setCustomerName] = useState('');
-  const [customerPhone, setCustomerPhone] = useState('');
+  const [customerName, setCustomerName] = useState(() => user?.fullName || '');
+  const [customerPhone, setCustomerPhone] = useState(() => user?.phone || '');
   const [couponInput, setCouponInput] = useState('');
   const [appliedCouponCode, setAppliedCouponCode] = useState('');
   const [couponError, setCouponError] = useState('');
   const [couponSuccess, setCouponSuccess] = useState('');
+  const [couponLoading, setCouponLoading] = useState(false);
+  const [couponEval, setCouponEval] = useState({ valid: false, discountAmount: 0, coupon: null, error: null });
   const [governorate, setGovernorate] = useState('');
   const [area, setArea] = useState('');
   const [customerAddress, setCustomerAddress] = useState('');
@@ -123,32 +126,57 @@ export default function CheckoutPage() {
   });
   const [exportingReceipt, setExportingReceipt] = useState(false);
 
-  // Recalculate coupon automatically whenever items, quantities, or phone change
-  const couponEval = useMemo(() => {
-    if (!appliedCouponCode || itemsToPurchase.length === 0) {
-      return { valid: false, discountAmount: 0, coupon: null, error: null };
-    }
-    return validateAndCalculateCoupon({
-      code: appliedCouponCode,
-      coupons,
-      cart: itemsToPurchase,
-      products,
-      orders,
-      customerPhone,
-      hasOtherDiscounts: productDiscountTotal > 0,
-    });
-  }, [appliedCouponCode, coupons, itemsToPurchase, products, orders, customerPhone, productDiscountTotal]);
-
+  // Prefill name/phone when user logs in
   useEffect(() => {
-    if (appliedCouponCode && itemsToPurchase.length > 0 && !couponEval.valid && couponEval.error) {
-      setCouponError(couponEval.error);
-      setCouponSuccess('');
-      setAppliedCouponCode('');
+    if (user?.fullName && !customerName) setCustomerName(user.fullName);
+    if (user?.phone && !customerPhone) setCustomerPhone(user.phone);
+  }, [user?.fullName, user?.phone]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Re-validate applied coupon against the server whenever items or phone change
+  useEffect(() => {
+    if (!appliedCouponCode || itemsToPurchase.length === 0) {
+      setCouponEval({ valid: false, discountAmount: 0, coupon: null, error: null });
+      return;
     }
-  }, [appliedCouponCode, itemsToPurchase.length, couponEval.valid, couponEval.error]);
+    let cancelled = false;
+    couponsApi
+      .validate({
+        code: appliedCouponCode,
+        customerPhone,
+        items: itemsToPurchase.map((i) => ({
+          productId: i.productId,
+          variantId: i.variantId || null,
+          quantity: Number(i.quantity || 1),
+        })),
+      })
+      .then((res) => {
+        if (cancelled) return;
+        const d = res?.data;
+        if (d?.valid) {
+          setCouponEval({ valid: true, discountAmount: Number(d.discountAmount || 0), coupon: d, error: null });
+        } else {
+          setCouponError(d?.error || 'الكوبون غير صحيح');
+          setCouponSuccess('');
+          setAppliedCouponCode('');
+          setCouponEval({ valid: false, discountAmount: 0, coupon: null, error: d?.error || null });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [appliedCouponCode, itemsToPurchase, customerPhone]);
 
   const couponDiscount = couponEval.valid ? couponEval.discountAmount : 0;
-  const finalTotal = Math.max(0, exactSubtotal - couponDiscount);
+  const discountedSub = Math.max(0, exactSubtotal - couponDiscount);
+  const estimatedShipping = useMemo(() => {
+    const freeThreshold = Number(storeSettings?.freeShippingThreshold || 0);
+    if (freeThreshold > 0 && discountedSub >= freeThreshold) return 0;
+    const govFees = storeSettings?.governorateShippingFees || {};
+    if (governorate && govFees[governorate] != null) return Number(govFees[governorate]);
+    return Math.max(0, Number(storeSettings?.shippingFee || 0));
+  }, [storeSettings, governorate, discountedSub]);
+  const finalTotal = Math.max(0, discountedSub + estimatedShipping);
 
   const currency = t('currency');
   const fmt = (n) => `${(Number(n) || 0).toLocaleString('en-US')} ${currency}`;
@@ -168,7 +196,7 @@ export default function CheckoutPage() {
     );
   }
 
-  const handleApplyCoupon = () => {
+  const handleApplyCoupon = async () => {
     setCouponError('');
     setCouponSuccess('');
     const normalized = normalizeCouponCode(couponInput);
@@ -176,23 +204,32 @@ export default function CheckoutPage() {
       setCouponError('الكوبون غير صحيح');
       return;
     }
-    const res = validateAndCalculateCoupon({
-      code: normalized,
-      coupons,
-      cart: itemsToPurchase,
-      products,
-      orders,
-      customerPhone,
-      hasOtherDiscounts: productDiscountTotal > 0,
-    });
-    if (!res.valid) {
-      setCouponError(res.error || 'الكوبون غير صحيح');
-      return;
+    setCouponLoading(true);
+    try {
+      const apiRes = await couponsApi.validate({
+        code: normalized,
+        customerPhone,
+        items: itemsToPurchase.map((i) => ({
+          productId: i.productId,
+          variantId: i.variantId || null,
+          quantity: Number(i.quantity || 1),
+        })),
+      });
+      const res = apiRes?.data;
+      if (!res?.valid) {
+        setCouponError(res?.error || 'الكوبون غير صحيح');
+        return;
+      }
+      setAppliedCouponCode(normalizeCouponCode(res.code));
+      setCouponInput(normalizeCouponCode(res.code));
+      setCouponEval({ valid: true, discountAmount: Number(res.discountAmount || 0), coupon: res, error: null });
+      setCouponSuccess('تم تطبيق الكوبون بنجاح');
+      showToast('تم تطبيق الكوبون بنجاح', 'success');
+    } catch (err) {
+      setCouponError(err.message || 'الكوبون غير صحيح');
+    } finally {
+      setCouponLoading(false);
     }
-    setAppliedCouponCode(normalizeCouponCode(res.coupon.code));
-    setCouponInput(normalizeCouponCode(res.coupon.code));
-    setCouponSuccess('تم تطبيق الكوبون بنجاح');
-    showToast('تم تطبيق الكوبون بنجاح', 'success');
   };
 
   const handleRemoveCoupon = () => {
@@ -240,20 +277,24 @@ export default function CheckoutPage() {
     submitLockRef.current = true;
     setSubmitting(true);
 
-    const order = createOrder({
+    const order = await createOrder({
       customerName: customerName.trim().replace(/\s+/g, ' '),
       customerPhone,
+      customerEmail: user?.email || '',
       customerGovernorate: governorate,
       customerArea: area,
       customerAddress,
       notes,
       couponCode: couponEval.valid ? appliedCouponCode : '',
+      paymentProvider: 'cod',
       itemsOverride: itemsToPurchase,
       isDirectBuy,
       removePurchasedFromCart: fromCart,
+      lang,
+      idempotencyKey: idempotencyKeyRef.current,
     });
 
-    if (!order || order.stockInvalid || order.couponInvalid) {
+    if (!order || order.error || order.stockInvalid || order.couponInvalid) {
       setErrors((prev) => ({
         ...prev,
         stock: order?.error || (isAr ? 'حدث خطأ أثناء تأكيد الطلب.' : 'Could not complete order.'),
@@ -272,7 +313,7 @@ export default function CheckoutPage() {
     // Keep the saved order addressable after refresh without ever recreating it.
     navigate(`/checkout?order=${encodeURIComponent(order.id)}`, { replace: true });
 
-    const waUrl = buildOrderWhatsAppUrl(order, lang, storeSettings?.whatsappIntl, true);
+    const waUrl = order._whatsappUrl || buildOrderWhatsAppUrl(order, lang, storeSettings?.whatsappIntl, true);
     try {
       window.open(waUrl, '_blank', 'noopener,noreferrer');
     } catch {
@@ -516,10 +557,11 @@ export default function CheckoutPage() {
                     ) : (
                       <button
                         type="button"
+                        disabled={couponLoading}
                         onClick={handleApplyCoupon}
-                        className="btn-secondary shrink-0 px-3.5 sm:px-5 whitespace-nowrap"
+                        className="btn-secondary shrink-0 px-3.5 sm:px-5 whitespace-nowrap disabled:opacity-60"
                       >
-                        تطبيق الكوبون
+                        {couponLoading ? '...' : 'تطبيق الكوبون'}
                       </button>
                     )}
                   </div>

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowDown, faArrowUp, faImage, faTrash, faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
 import { useStore } from '../../context/StoreContext';
+import { uploadsApi } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 
 export default function AdminReviewsPage() {
@@ -9,6 +10,7 @@ export default function AdminReviewsPage() {
   const { showToast } = useToast();
   const [title, setTitle] = useState('');
   const [preview, setPreview] = useState('');
+  const [selectedFile, setSelectedFile] = useState(null);
   const [saving, setSaving] = useState(false);
   const [editingTitleId, setEditingTitleId] = useState(null);
   const [editingTitle, setEditingTitle] = useState('');
@@ -20,25 +22,32 @@ export default function AdminReviewsPage() {
       showToast('الملفات المسموح بها: JPG و PNG و WebP و AVIF', 'error');
       return;
     }
-    if (file.size > 900 * 1024) {
-      showToast('حجم الصورة يتجاوز 900KB. اختر صورة أصغر لتجنب امتلاء مساحة المتصفح.', 'error');
+    if (file.size > 5 * 1024 * 1024) {
+      showToast('حجم الصورة يجب ألا يتجاوز 5 ميجابايت.', 'error');
       return;
     }
+    setSelectedFile(file);
     const reader = new FileReader();
     reader.onload = () => setPreview(String(reader.result || ''));
     reader.onerror = () => showToast('تعذر قراءة الصورة', 'error');
     reader.readAsDataURL(file);
   };
 
-  const save = () => {
-    if (!preview || saving) return;
+  const save = async () => {
+    if ((!selectedFile && !preview) || saving) return;
     setSaving(true);
     try {
-      addReviewImage({ image: preview, title });
+      let imageUrl = preview;
+      if (selectedFile) {
+        const uploaded = await uploadsApi.single(selectedFile, 'reviews');
+        imageUrl = uploaded?.data?.url || imageUrl;
+      }
+      await addReviewImage({ image: imageUrl, title });
       setPreview('');
+      setSelectedFile(null);
       setTitle('');
-    } catch {
-      showToast('تعذر الحفظ بسبب مساحة التخزين المتاحة في المتصفح.', 'error');
+    } catch (err) {
+      showToast(err.message || 'تعذر حفظ صورة التقييم.', 'error');
     } finally {
       setSaving(false);
     }
@@ -67,7 +76,7 @@ export default function AdminReviewsPage() {
             <label className="boutique-label">عنوان اختياري</label>
             <input value={title} onChange={(e) => setTitle(e.target.value)} className="boutique-input" placeholder="عنوان قصير للصورة (اختياري)"/>
             <button type="button" disabled={!preview || saving} onClick={save} className="btn-primary w-full disabled:opacity-50">حفظ صورة التقييم</button>
-            <p className="text-[11px] leading-relaxed text-ink-muted">ملاحظة: هذه النسخة تحفظ الصور الجديدة في LocalStorage على نفس المتصفح والجهاز. لا يوجد Backend أو خدمة رفع سحابية في المشروع الحالي؛ لذلك لن تتم مزامنتها تلقائياً مع أجهزة أخرى.</p>
+            <p className="text-[11px] leading-relaxed text-ink-muted">يتم رفع الصور بأمان إلى الخادم وحفظها في قاعدة البيانات ومزامنتها تلقائياً مع جميع الأجهزة.</p>
           </div>
           <div className="min-h-48 rounded-2xl border border-dashed border-brand-rose/70 dark:border-[#593247] bg-brand-blush/20 dark:bg-surface-darkElevated flex items-center justify-center p-3">
             {preview ? <img src={preview} alt="معاينة صورة التقييم" className="max-h-64 max-w-full object-contain rounded-xl"/> : <div className="text-center text-xs text-ink-muted"><FontAwesomeIcon icon={faImage} className="text-3xl mb-2"/><p>ستظهر المعاينة هنا</p></div>}

@@ -1,5 +1,5 @@
 import { BRAND } from './constants';
-import { formatPrice } from './formatters';
+import { formatPrice, getEffectivePrice } from './formatters';
 
 export function buildWhatsAppUrl(message = '', customPhone = '') {
   const targetPhone = String(customPhone || BRAND.whatsappIntl).replace(/\D/g, '') || BRAND.whatsappIntl;
@@ -21,7 +21,7 @@ export function buildProductInquiryUrl(product, selectedVariant = null, lang = '
     : isEn
     ? 'Standard'
     : 'الافتراضي';
-  const price = formatPrice(selectedVariant?.price || product.originalPrice);
+  const price = formatPrice(getEffectivePrice(product));
   const stockCount = selectedVariant
     ? Number(selectedVariant.stock ?? product.stock)
     : Number(product.stock);

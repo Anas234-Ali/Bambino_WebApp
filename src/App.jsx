@@ -5,6 +5,7 @@ import { LanguageProvider } from './context/LanguageContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { SoundProvider } from './context/SoundContext';
 import { ToastProvider } from './context/ToastContext';
+import { AuthProvider } from './context/AuthContext';
 import { StoreProvider } from './context/StoreContext';
 import SplashScreen from './components/common/SplashScreen';
 import StorefrontLayout from './components/layout/StorefrontLayout';
@@ -22,6 +23,8 @@ const CartPage = lazy(() => import('./pages/cart/CartPage'));
 const CheckoutPage = lazy(() => import('./pages/checkout/CheckoutPage'));
 const ReceiptPage = lazy(() => import('./pages/receipt/ReceiptPage'));
 const MyOrdersPage = lazy(() => import('./pages/orders/MyOrdersPage'));
+const AccountPage = lazy(() => import('./pages/auth/AccountPage'));
+const ResetPasswordPage = lazy(() => import('./pages/auth/ResetPasswordPage'));
 const InfoAbout = lazy(() => import('./pages/storefront/InfoPages').then((m) => ({ default: m.AboutPage })));
 const InfoContact = lazy(() => import('./pages/storefront/InfoPages').then((m) => ({ default: m.ContactPage })));
 const InfoFaq = lazy(() => import('./pages/storefront/InfoPages').then((m) => ({ default: m.FaqPage })));
@@ -72,7 +75,8 @@ export default function App() {
         <ThemeProvider>
           <SoundProvider>
             <ToastProvider>
-              <StoreProvider>
+              <AuthProvider>
+                <StoreProvider>
                 {showSplash && <SplashScreen onFinish={() => setShowSplash(false)} />}
                 <div
                   aria-hidden={showSplash}
@@ -99,6 +103,10 @@ export default function App() {
                         <Route path="/receipt/:orderId" element={<ReceiptPage />} />
                         <Route path="/orders" element={<MyOrdersPage />} />
                         <Route path="/orders/:orderId" element={<MyOrdersPage />} />
+                        <Route path="/account" element={<AccountPage />} />
+                        <Route path="/login" element={<AccountPage />} />
+                        <Route path="/register" element={<AccountPage />} />
+                        <Route path="/reset-password" element={<ResetPasswordPage />} />
                         <Route path="/about" element={<InfoAbout />} />
                         <Route path="/contact" element={<InfoContact />} />
                         <Route path="/faq" element={<InfoFaq />} />
@@ -125,6 +133,7 @@ export default function App() {
                 </BrowserRouter>
                 </div>
               </StoreProvider>
+              </AuthProvider>
             </ToastProvider>
           </SoundProvider>
         </ThemeProvider>

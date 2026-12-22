@@ -10,7 +10,6 @@ import {
   faChartLine,
   faCheckDouble,
   faClipboardList,
-  faFlask,
   faGear,
   faImages,
   faChevronLeft,
@@ -45,7 +44,6 @@ export default function AdminLayout() {
     unreadNotificationCount,
     markNotificationRead,
     markAllNotificationsRead,
-    simulateIncomingOrder,
   } = useStore();
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -178,17 +176,6 @@ export default function AdminLayout() {
           </div>
         ))}
 
-        {/* Simulator shortcut for easy testing */}
-        <div className="pt-5 mt-5 border-t border-[#efe3e6] dark:border-white/10">
-          <button
-            type="button"
-            onClick={() => simulateIncomingOrder()}
-            className="w-full flex items-center justify-center gap-2 rounded-xl border border-dashed border-[#e7cbd8] bg-brand-blush/30 text-ink/80 dark:border-white/20 dark:bg-white/5 dark:text-white/80 py-2.5 px-3 text-xs font-semibold hover:bg-white/10 transition-colors"
-          >
-            <FontAwesomeIcon icon={faFlask} />
-            {!isCollapsed && <span>محاكاة طلب جديد (اختبار الصوت)</span>}
-          </button>
-        </div>
       </nav>
 
       <div className={`p-3 border-t border-[#efe3e6] dark:border-white/10 space-y-2 ${isCollapsed ? "px-2" : ""}`}>
@@ -381,12 +368,16 @@ export default function AdminLayout() {
             </div>
 
             <div className="hidden sm:flex items-center gap-2 pr-2 border-r border-[#efe3e6] dark:border-[#3d2e36]">
-              <span className="w-9 h-9 rounded-xl bg-brand-blush dark:bg-brand-pink/20 text-brand-deep dark:text-brand-rose font-heading font-bold flex items-center justify-center">
-                A
+              <span className="w-9 h-9 rounded-xl bg-brand-blush dark:bg-brand-pink/20 text-brand-deep dark:text-brand-rose font-heading font-bold flex items-center justify-center uppercase">
+                {(adminSession?.fullName || adminSession?.username || 'A')[0]}
               </span>
               <div className="leading-tight hidden md:block">
-                <p className="text-xs font-bold text-ink dark:text-ink-dark">Admin</p>
-                <p className="text-[10px] text-ink-muted">حساب تجريبي</p>
+                <p className="text-xs font-bold text-ink dark:text-ink-dark truncate max-w-[140px]">
+                  {adminSession?.fullName || adminSession?.username || 'Admin'}
+                </p>
+                <p className="text-[10px] text-ink-muted">
+                  {adminSession?.role === 'admin' ? 'مدير النظام' : 'فريق العمل'}
+                </p>
               </div>
             </div>
           </div>

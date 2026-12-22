@@ -218,7 +218,7 @@ export default function AdminCouponsPage() {
     });
   };
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
     setFormError('');
 
@@ -277,9 +277,9 @@ export default function AdminCouponsPage() {
       applicableProducts: form.applicableProducts,
     };
 
-    const res = editingId ? updateCoupon(editingId, payload) : addCoupon(payload);
-    if (!res.ok) {
-      setFormError(res.error);
+    const res = editingId ? await updateCoupon(editingId, payload) : await addCoupon(payload);
+    if (!res?.ok) {
+      setFormError(res?.error || 'تعذر حفظ الكوبون.');
       return;
     }
     setModalOpen(false);

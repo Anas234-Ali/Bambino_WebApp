@@ -101,9 +101,6 @@ export function isValidFullName(name = '') {
 }
 
 export function getEffectivePrice(product, variant = null) {
-  if (variant && variant.price != null && variant.price > 0) {
-    return Number(variant.price);
-  }
   if (product?.discountedPrice && Number(product.discountedPrice) > 0 && Number(product.discountedPrice) < Number(product.originalPrice)) {
     return Number(product.discountedPrice);
   }

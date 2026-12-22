@@ -11,6 +11,7 @@ import {
   faChevronRight,
   faMagnifyingGlass,
   faGaugeHigh,
+  faUser,
 } from '@fortawesome/free-solid-svg-icons';
 import BrandLogo from '../common/BrandLogo';
 import LanguageSwitcher from '../common/LanguageSwitcher';
@@ -278,6 +279,15 @@ export default function Header() {
               <ThemeToggle />
               <SoundToggle />
             </div>
+
+            <Link
+              to="/account"
+              className="hidden sm:flex relative w-10 h-10 rounded-xl border border-[#f3dbe6] dark:border-[#452438] bg-white dark:bg-surface-darkElevated text-ink dark:text-ink-dark hover:border-brand-pink hover:text-brand-deep items-center justify-center transition-all"
+              aria-label={lang === 'ar' ? 'حسابي' : 'Account'}
+              title={lang === 'ar' ? 'حسابي' : 'Account'}
+            >
+              <FontAwesomeIcon icon={faUser} className="text-sm" />
+            </Link>
 
             <Link
               to="/wishlist"

@@ -56,7 +56,7 @@ function SectionHeader({ eyebrow, title, subtitle, linkTo, linkLabel, isRTL }) {
 }
 
 export default function HomePage() {
-  const { visibleProducts, visibleCategories, adminSession, reviews } = useStore();
+  const { visibleProducts, visibleCategories, adminSession, reviews, storeSettings } = useStore();
   const { t, lang, isRTL, pickText } = useLanguage();
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [reviewIndex, setReviewIndex] = useState(0);
@@ -331,7 +331,8 @@ export default function HomePage() {
             </div>
             <a
               href={buildWhatsAppUrl(
-                lang === 'ar' ? 'مرحباً بامبينو، أحتاج مساعدة في اختيار منتج مناسب.' : 'Hello Bambino, I need help choosing a stroller.'
+                lang === 'ar' ? 'مرحباً بامبينو، أحتاج مساعدة في اختيار منتج مناسب.' : 'Hello Bambino, I need help choosing a stroller.',
+                storeSettings?.whatsappIntl
               )}
               target="_blank"
               rel="noopener noreferrer"

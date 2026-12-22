@@ -1,3 +1,4 @@
+import { getEffectivePrice } from '../../utils/formatters';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -34,7 +35,7 @@ export default function ProductCard({ product, index = 0 }) {
   const stockNum = Number(product.stock || 0);
   const outOfStock = stockNum <= 0;
   const lowStock = stockNum > 0 && stockNum <= 3;
-  const displayPrice = Number(product.originalPrice || 0);
+  const displayPrice = getEffectivePrice(product);
   const productName = pickText(product.name, product.nameEn);
   const hasMultipleVariants = (product.variants?.length || 0) > 1;
   const currency = t('currency');

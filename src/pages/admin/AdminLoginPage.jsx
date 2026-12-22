@@ -18,8 +18,8 @@ import { ThemeToggle } from '../../components/common/ThemeSoundControls';
 import LanguageSwitcher from '../../components/common/LanguageSwitcher';
 
 /**
- * Frontend-only demo Admin Login page.
- * Credentials are NOT displayed publicly in the UI (documented in README.md).
+ * Real backend Admin & Staff Login page (JWT + HttpOnly refresh cookie).
+ * Credentials are NEVER hardcoded or displayed in the UI.
  */
 export default function AdminLoginPage() {
   const { adminSession, adminLogin } = useStore();
@@ -37,7 +37,7 @@ export default function AdminLoginPage() {
     return <Navigate to="/admin" replace />;
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     if (!username.trim() || !password) {
@@ -45,12 +45,12 @@ export default function AdminLoginPage() {
       return;
     }
     setLoading(true);
-    const res = adminLogin(username, password);
+    const res = await adminLogin(username.trim(), password);
     setLoading(false);
     if (res.ok) {
       navigate('/admin', { replace: true });
     } else {
-      setError(isAr ? 'بيانات الدخول غير صحيحة.' : 'Invalid credentials.');
+      setError(res.error || (isAr ? 'بيانات الدخول غير صحيحة.' : 'Invalid credentials.'));
     }
   };
 

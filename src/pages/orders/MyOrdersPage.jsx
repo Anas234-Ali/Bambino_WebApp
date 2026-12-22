@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -17,6 +17,7 @@ import {
   faBoxesPacking,
 } from '@fortawesome/free-solid-svg-icons';
 import { useStore } from '../../context/StoreContext';
+import { ordersApi } from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
 import EmptyState from '../../components/common/EmptyState';
 import SeoManager from '../../components/common/SeoManager';
@@ -117,23 +118,50 @@ function StatusBadge({ status, lang }) {
 
 export default function MyOrdersPage() {
   const { orderId } = useParams();
-  const { orders, myOrderIds } = useStore();
+  const { myOrders: serverMyOrders, orders } = useStore();
   const { t, lang, isRTL } = useLanguage();
   const isAr = lang === 'ar';
   const currency = t('currency');
   const fmt = (n) => `${(Number(n) || 0).toLocaleString('en-US')} ${currency}`;
 
-  // Show ONLY orders belonging to the current customer (saved locally when placed)
+  const [fetchedOrder, setFetchedOrder] = useState(null);
+  const [loadingSingle, setLoadingSingle] = useState(false);
+
   const myOrders = useMemo(() => {
-    const idSet = new Set(myOrderIds || []);
-    return orders
-      .filter((o) => idSet.has(o.id))
-      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
-  }, [orders, myOrderIds]);
+    const base = Array.isArray(serverMyOrders) ? serverMyOrders : orders;
+    return [...base].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+  }, [serverMyOrders, orders]);
+
+  const cachedSingle = orderId ? myOrders.find((o) => o.id === orderId) || orders.find((o) => o.id === orderId) : null;
+
+  useEffect(() => {
+    if (!orderId || cachedSingle) return;
+    let active = true;
+    setLoadingSingle(true);
+    ordersApi
+      .get(orderId)
+      .then((res) => {
+        if (active && res?.data) setFetchedOrder(res.data);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoadingSingle(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [orderId, cachedSingle]);
 
   // Single Order Tracking Details View
   if (orderId) {
-    const order = myOrders.find((o) => o.id === orderId);
+    if (loadingSingle) {
+      return (
+        <div className="min-h-[50vh] flex items-center justify-center">
+          <div className="w-9 h-9 rounded-full border-4 border-brand-blush border-t-brand-pink animate-spin" />
+        </div>
+      );
+    }
+    const order = cachedSingle || fetchedOrder;
     if (!order) {
       return (
         <div className="boutique-container py-16">

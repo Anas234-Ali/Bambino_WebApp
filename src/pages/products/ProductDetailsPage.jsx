@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -19,6 +19,9 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { faHeart as faHeartRegular } from '@fortawesome/free-regular-svg-icons';
 import { useStore } from '../../context/StoreContext';
+import { useAuth } from '../../context/AuthContext';
+import { productsApi } from '../../services/api';
+import { useToast } from '../../context/ToastContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { calcDiscountPercent, formatDateArabic, formatPrice, getEffectivePrice } from '../../utils/formatters';
 import { buildProductInquiryUrl } from '../../utils/whatsapp';
@@ -30,14 +33,14 @@ export default function ProductDetailsPage() {
   const { productId } = useParams();
   const navigate = useNavigate();
   const { lang, pickText } = useLanguage();
+  const { user } = useAuth();
+  const { showToast } = useToast();
   const {
     visibleProducts,
     visibleCategories,
     isInWishlist,
     toggleWishlist,
     addToCart,
-    reviews,
-    addReview,
     storeSettings,
   } = useStore();
 
@@ -48,10 +51,25 @@ export default function ProductDetailsPage() {
   const [zoomed, setZoomed] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
-  // Guest review form state
-  const [reviewAuthor, setReviewAuthor] = useState('');
+  // Real backend product reviews
+  const [productReviews, setProductReviews] = useState([]);
+  const [reviewAuthor, setReviewAuthor] = useState(() => user?.fullName || '');
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState('');
+
+  useEffect(() => {
+    if (!productId) return;
+    let active = true;
+    productsApi
+      .getReviews(productId)
+      .then((res) => {
+        if (active && Array.isArray(res?.data)) setProductReviews(res.data);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [productId]);
 
   const images = useMemo(() => product?.images?.filter(Boolean) || [], [product]);
 
@@ -65,11 +83,6 @@ export default function ProductDetailsPage() {
     if (!selectedVariant?.image) return images;
     return [selectedVariant.image, ...images.filter((image) => image !== selectedVariant.image)];
   }, [images, selectedVariant]);
-
-  const productReviews = useMemo(
-    () => reviews.filter((r) => r.productId === productId),
-    [reviews, productId]
-  );
 
   const related = useMemo(() => {
     if (!product) return [];
@@ -104,18 +117,25 @@ export default function ProductDetailsPage() {
   const prevImg = () => setSelectedImageIdx((i) => (i - 1 + displayImages.length) % Math.max(displayImages.length, 1));
   const nextImg = () => setSelectedImageIdx((i) => (i + 1) % Math.max(displayImages.length, 1));
 
-  const handleReviewSubmit = (e) => {
+  const handleReviewSubmit = async (e) => {
     e.preventDefault();
     if (!reviewAuthor.trim() || !reviewComment.trim()) return;
-    addReview({
-      productId: product.id,
-      author: reviewAuthor,
-      rating: reviewRating,
-      comment: reviewComment,
-    });
-    setReviewAuthor('');
-    setReviewRating(5);
-    setReviewComment('');
+    try {
+      const res = await productsApi.addReview(product.id, {
+        author: reviewAuthor.trim(),
+        rating: reviewRating,
+        comment: reviewComment.trim(),
+      });
+      if (res?.data) {
+        setProductReviews((prev) => [res.data, ...prev]);
+        showToast('شكراً لمشاركة تقييمك! تم نشر رأيك بنجاح.', 'success');
+      }
+      setReviewAuthor('');
+      setReviewRating(5);
+      setReviewComment('');
+    } catch (err) {
+      showToast(err.message || 'تعذر نشر التقييم حالياً.', 'error');
+    }
   };
 
   return (
@@ -408,7 +428,7 @@ export default function ProductDetailsPage() {
                         variantLabel: selectedVariant ? pickText(selectedVariant.label, selectedVariant.labelEn) : null,
                         name: pickText(product.name, product.nameEn),
                         image: product.images?.[0] || '',
-                        unitPrice: Number(product.originalPrice),
+                        unitPrice: effectivePrice,
                         originalPrice: Number(product.originalPrice),
                         costPrice: Number(product.costPrice || Math.round(Number(product.originalPrice) * 0.68)),
                         quantity,

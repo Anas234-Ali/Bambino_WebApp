@@ -11,6 +11,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { faWhatsapp } from '@fortawesome/free-brands-svg-icons';
 import { useStore } from '../../context/StoreContext';
+import { ordersApi } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import { useLanguage } from '../../context/LanguageContext';
 import BrandLogo from '../../components/common/BrandLogo';
@@ -32,8 +33,30 @@ export default function ReceiptPage() {
   const [exporting, setExporting] = useState(false);
   const [fallbackNote, setFallbackNote] = useState(false);
   const [previewDataUrl, setPreviewDataUrl] = useState(null);
+  const [fetchedOrder, setFetchedOrder] = useState(null);
+  const [loadingOrder, setLoadingOrder] = useState(false);
 
-  const order = orders.find((o) => o.id === orderId);
+  const cachedOrder = orders.find((o) => o.id === orderId);
+  const order = cachedOrder || fetchedOrder;
+
+  useEffect(() => {
+    if (cachedOrder || !orderId) return;
+    let active = true;
+    setLoadingOrder(true);
+    ordersApi
+      .get(orderId)
+      .then((res) => {
+        if (active && res?.data) setFetchedOrder(res.data);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoadingOrder(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [cachedOrder, orderId]);
+
   const currency = t('currency');
   const fmt = (n) => `${(Number(n) || 0).toLocaleString('en-US')} ${currency}`;
 
@@ -63,6 +86,14 @@ export default function ReceiptPage() {
       cancelled = true;
     };
   }, [order]);
+
+  if (loadingOrder) {
+    return (
+      <div className="min-h-[50vh] flex items-center justify-center">
+        <div className="w-9 h-9 rounded-full border-4 border-brand-blush border-t-brand-pink animate-spin" />
+      </div>
+    );
+  }
 
   if (!order) {
     return (
@@ -322,7 +353,7 @@ export default function ReceiptPage() {
             <div className="flex justify-between items-baseline pt-3 gap-3">
               <span className="font-heading font-bold text-lg text-[#321527]">{t('cart.total')}</span>
               <span className="font-heading font-extrabold text-2xl sm:text-3xl text-[#D90070]">
-                {fmt(order.items.reduce((s, i) => s + Number(i.unitPrice) * Number(i.quantity), 0))}
+                {fmt(order.total ?? order.items.reduce((s, i) => s + Number(i.unitPrice) * Number(i.quantity), 0))}
               </span>
             </div>
           </div>

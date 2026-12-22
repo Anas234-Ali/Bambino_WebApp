@@ -1,3 +1,4 @@
+import { useStore } from '../../context/StoreContext';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -75,6 +76,7 @@ export function AboutPage() {
 }
 
 export function ContactPage() {
+  const { storeSettings } = useStore();
   return (
     <PageShell
       title="تواصل معنا"
@@ -97,7 +99,7 @@ export function ContactPage() {
             خدمة عملاء مباشرة طوال ساعات العمل
           </p>
           <WhatsAppButton
-            href={buildWhatsAppUrl(`مرحباً ${BRAND.name}، أرغب في الاستفسار.`)}
+            href={buildWhatsAppUrl(`مرحباً ${BRAND.name}، أرغب في الاستفسار.`, storeSettings?.whatsappIntl)}
             label="ابدئي المحادثة الآن"
             className="w-full py-3.5"
           />
@@ -115,7 +117,7 @@ export function ContactPage() {
               <div>
                 <p className="text-xs text-ink-muted">الدعم والتواصل</p>
                 <a
-                  href={buildWhatsAppUrl(`مرحباً ${BRAND.name}، أرغب في الاستفسار.`)}
+                  href={buildWhatsAppUrl(`مرحباً ${BRAND.name}، أرغب في الاستفسار.`, storeSettings?.whatsappIntl)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="font-semibold text-whatsapp-dark dark:text-whatsapp hover:underline"

@@ -1,94 +1,58 @@
-# Bambino Baby Stroller — Frontend-Only E-commerce & Admin Dashboard
+# Bambino Baby Stroller — Full-Stack E-Commerce Platform
 
-متجر إلكتروني **Frontend-Only** ثنائي اللغة (**العربية RTL** و **English LTR**) مبني بـ **React + Vite + Tailwind CSS + Framer Motion** مع حفظ البيانات محلياً في `LocalStorage` وتزامن فوري بين تبويبات المتصفح (Cross-Tab Sync) دون Backend أو قاعدة بيانات.
+Complete full-stack transformation of the **Bambino Baby Stroller** storefront and admin dashboard built with:
 
-## التشغيل محلياً (Installation & Run)
+- **Frontend:** React 18, Vite 6, React Router 6, Tailwind CSS, Framer Motion, Recharts, jsPDF, html2canvas, Arabic/English (RTL/LTR), Light/Dark theme, Sound feedback.
+- **Backend:** Node.js (ES Modules), Express.js, MongoDB + Mongoose, JWT + HttpOnly Refresh Token Rotation, RBAC (`customer`, `staff`, `admin`), Zod validation, Helmet, CORS allowlist, Rate Limiting, CSRF double-submit protection, Swagger/OpenAPI docs.
+
+## Quick Start
+
+### 1. Install Dependencies
 
 ```bash
 npm install
+cd backend && npm install
+```
+
+### 2. Configure Backend Environment
+
+```bash
+cp backend/.env.example backend/.env
+# Update MONGODB_URI, JWT secrets, and INITIAL_ADMIN_* credentials
+```
+
+### 3. Seed MongoDB & Create Initial Admin
+
+```bash
+cd backend
+npm run seed
+```
+
+### 4. Run Backend & Frontend
+
+```bash
+# Terminal 1 — Backend API (http://localhost:5000, Docs: /api/v1/docs)
+cd backend && npm run dev
+
+# Terminal 2 — React Storefront (http://localhost:5173)
 npm run dev
 ```
 
-ولبناء نسخة الإنتاج:
+### 5. Verify Tests & Production Build
 
 ```bash
+# Backend integration & security tests (Vitest + Supertest + mongodb-memory-server)
+cd backend && npm test
+
+# Frontend production build
 npm run build
-npm run preview
 ```
 
-## الوصول إلى لوحة الإدارة (Demo Only)
-- **رابط الدخول:** `/admin/login` (مثال: `http://localhost:5173/admin/login`)
-- **اسم المستخدم:** `admin`
-- **كلمة المرور:** `bambino2026`
-- يوجد رابط **دخول الإدارة / Admin Login** داخل الفوتر على الديسكتوب والموبايل.
+## Documentation
 
-> هذه بيانات دخول تجريبية للواجهة الأمامية فقط وليست مصادقة أمنية إنتاجية.
-
-## تغيير رقم واتساب المتجر
-- المصدر المركزي للرقم موجود في [`src/utils/constants.js`](src/utils/constants.js) داخل `BRAND.whatsappIntl` (بالصيغة الدولية دون `+` أو مسافات، مثل `201200987780`).
-- كما يمكن تغييره مباشرةً من **لوحة الإدارة → الإعدادات** (`storeSettings.whatsappIntl`) ويتم حفظه في `LocalStorage`.
-
-## آخر التحديثات المنفذة
-- **نظام الكوبونات المخفية المتكامل (`src/services/couponService.js`, `src/data/coupons.js`, `src/pages/admin/AdminCouponsPage.jsx`, `src/context/StoreContext.jsx`)**:
-  - إدارة كاملة للكوبونات من `/admin/coupons`: إنشاء، تعديل، حذف مع تأكيد، تفعيل/تعطيل، **مخفي افتراضياً (`hidden`) أو عام (`public`)**.
-  - دعم نسبة مئوية أو مبلغ ثابت، سقف خصم، حد أدنى/أقصى للطلب، تاريخ ووقت بداية وانتهاء، حد إجمالي وللعميل الواحد (برقم الموبايل الموحّد)، أول طلب فقط، عملاء/تصنيفات/منتجات محددة، وقابلية الدمج.
-  - تتبع سجل الاستخدام فقط عند تأكيد الطلب، مع زر إعادة تعيين العدّاد وإمكانية إرجاع استخدام الكوبون عند إلغاء الطلب.
-- **تحليلات المبيعات والأرباح الحقيقية (`src/pages/admin/AdminOverviewPage.jsx`, `src/components/admin/ProductEditorModal.jsx`)**:
-  - إضافة حقل **سعر الشراء / التكلفة (`costPrice`)** وعرض الربح للوحدة في نافذة إضافة/تعديل المنتج، مع حفظ Snapshot للتكلفة والسعر داخل كل طلب.
-  - احتساب الإيرادات والأرباح الرسمية من الطلبات **المكتملة (`completed`) فقط**، مع إزالة البيانات الوهمية، وفلاتر زمنية كاملة، وأكثر المنتجات مبيعاً وربحية، وأداء الكوبونات وتوزيع حالات الطلبات.
-- **إشعارات واتساب عند تحديث حالة الطلب (`src/pages/admin/AdminOrdersPage.jsx`, `src/utils/whatsapp.js`)**:
-  - نافذة تأكيد اختيارية بعد تغيير الحالة: **إرسال عبر واتساب / لا، ليس الآن** مع إمكانية مراجعة وتعديل الرسالة قبل فتح واتساب.
-  - زر دائم **مراسلة العميل على واتساب** داخل كل طلب، وسجل تاريخ الحالات وإجراءات إشعار واتساب، وزر إلغاء الطلب مع تأكيد وتمييز الربح المتوقع عن المحقق.
-- **تحسين صفحة إتمام الطلب (`src/pages/checkout/CheckoutPage.jsx`, `src/utils/formatters.js`, `src/pages/orders/MyOrdersPage.jsx`)**:
-  - ترتيب الحقول: **الاسم بالكامل** (ثنائي/ثلاثي بدون أرقام) → **رقم الموبايل** (مصري 11 رقم `010/011/012/015` باتجاه LTR) → **كود الخصم الاختياري** (مخفي لا يعرض الأكواد) → **المحافظة / المنطقة / العنوان / الملاحظات** → **ملخص الطلب** → **تأكيد الطلب**.
-  - عرض المجموع الفرعي وكود الخصم وقيمته والشحن داخل تفاصيل الطلب في صفحة **طلباتي**.
-- **شاشة البداية أول شاشة ظاهرة عند الفتح أو التحديث (`index.html`, `src/App.jsx`, `src/components/common/SplashScreen.jsx`, `src/styles/index.css`)**:
-  - إضافة سكريبت مصغر في `index.html` لقراءة الثيم (`bambino_theme_v1`) وتطبيقه قبل تحميل React لمنع أي وميض أبيض في الوضع الداكن.
-  - خلفية تحميل مبدئية مطابقة تماماً لألوان شاشة البداية (`#bambino-boot-splash`).
-  - إخفاء محتوى المتجر بالكامل وجعله غير قابل للتفاعل حتى انتهاء شاشة البداية.
-  - مدة العرض ~3.65 ثانية + انتقال خروج سلس (~0.48 ثانية) مع زر **تخطي / Skip**، دعم `prefers-reduced-motion`، ومؤقت أمان (`5200ms`).
-  - تظهر عند الفتح أو تحديث الصفحة (Refresh)، ولا تظهر مرة أخرى أثناء التنقل بين الصفحات الداخلية، وتتخطى `/admin` و`/receipt`.
-- **تحسين أحجام الواجهة والتجاوب (Responsive UI Optimization)**:
-  - ضبط أحجام الخط الأساسي على الموبايل (`15px`) مع تحسين المسافات والحواف في `src/styles/index.css`.
-  - تقليص متوازن لحجم الشعار (`BrandLogo.jsx`) وأزرار وأيقونات الهيدر (`Header.jsx`) وشريط التنقل السفلي (`MobileBottomNav.jsx`) وبطاقات المنتجات (`ProductCard.jsx`) والمسافات في الصفحة الرئيسية (`HomePage.jsx`).
-- **تطوير إتمام الطلب عبر واتساب (`src/utils/whatsapp.js`, `src/pages/checkout/CheckoutPage.jsx`)**:
-  - فتح محادثة واتساب مع رقم المتجر **مباشرةً** فور حفظ الطلب لتجنب حظر النوافذ المنبثقة على الموبايل، مع قفل `submitLockRef` لمنع تكرار الطلب.
-  - رسالة واتساب عربية كاملة ومنظمة تشمل: اسم المتجر، رقم الطلب، التاريخ، الاسم، الموبايل، العنوان، المنتجات والكميات والأسعار، المجموع الفرعي، مصاريف التوصيل، الإجمالي النهائي، طريقة الدفع، والملاحظات.
-  - تحديث نص التأكيد وأزرار **فتح محادثة واتساب** و**تحميل صورة الإيصال** و**معاينة الإيصال / PDF**.
-- **إعادة ضبط لمرة واحدة لبيانات LocalStorage (`src/utils/resetLocalData.js`)**:
-  - مسح تلقائي لمرة واحدة فقط (`bambino_clean_reset_done_v2`) للطلبات القديمة وحسابات العملاء وجلسات الدخول والسلة والمفضلة والإشعارات والتقييمات التجريبية والكوبونات القديمة دون لمس مفاتيح المواقع الأخرى.
-  - الإبقاء على المنتجات والتصنيفات الافتراضية، إعدادات المتجر، اللغة، المظهر، والصوت.
-  - إفراغ البيانات التجريبية في `src/data/seedOrders.js` حتى لا تعود الطلبات القديمة بعد إعادة الضبط.
-  - لا يتم مسح البيانات عند تحديث الصفحة بعد أول تشغيل؛ جميع الطلبات والحسابات والتحديثات الجديدة تُحفظ طبيعيًا.
-- **تحسين صفحة تأكيد الطلب (`CheckoutPage.jsx`)**:
-  - تحديث رسالة النجاح لتوضيح أن الطلب تم حفظه، وتم فتح محادثة واتساب برسالة جاهزة، وأن تحميل وإرسال صورة الإيصال **اختياري** ويجب إرفاقها يدويًا في نفس محادثة واتساب.
-  - الإبقاء على رقم الطلب والأزرار الثلاثة: **فتح محادثة واتساب**، **تحميل صورة الإيصال**، **معاينة الإيصال الكامل / PDF**، مع رابط **متابعة حالة الطلب**.
-- **صفحة طلباتي وتتبع الحالة (`src/pages/orders/MyOrdersPage.jsx` — `/orders` و `/orders/:orderId`)**:
-  - عرض طلبات العميل الحالي فقط (`bambino_my_order_ids_v1`) مرتّبة من الأحدث للأقدم دون خلط طلبات عملاء آخرين.
-  - شارات حالة ملونة وبأيقونات: قيد المراجعة، تم تأكيد الطلب، جاري تجهيز الطلب، تم الشحن، تم التوصيل، تم إلغاء الطلب.
-  - خط زمني واضح لتتبع الطلب (`Order Tracking Timeline`) مع تواريخ كل حالة داخل تفاصيل الطلب.
-- **مزامنة الإدارة والعميل (`src/context/StoreContext.jsx`)**:
-  - ربط الإدارة وصفحة **طلباتي** بنفس مصدر بيانات `orders` في `LocalStorage`.
-  - إضافة مستمع `storage` event للمزامنة الفورية بين تبويبات المتصفح المختلفة على نفس الجهاز.
-  - *(ملاحظة صريحة: `LocalStorage` لا يوفّر مزامنة عبر أجهزة مختلفة دون Backend.)*
-- **تقليص أحجام الأيقونات على الموبايل**:
-  - تقليص الأيقونات في `Header.jsx` و `MobileBottomNav.jsx` و `ThemeSoundControls.jsx` و `Footer.jsx` و `AdminLayout.jsx` لتكون متوازنة (~15–17px) مع الحفاظ على مساحات لمس مريحة (`w-10 h-10` / `w-11 h-11`).
-- **تثبيت الهوية**:
-  - عنوان التبويب دائمًا `Bambino Baby Stroller` في `index.html` و `SeoManager.jsx`.
-
-## حدود مشاركة إيصال واتساب
-- روابط `https://wa.me/...` القياسية تدعم **النص فقط** ولا يمكنها إرفاق صورة PNG تلقائيًا.
-- يتم فتح محادثة المتجر مباشرةً مع رسالة جاهزة تحتوي رقم الطلب والتفاصيل الأساسية، وتبقى صورة الإيصال متاحة للتنزيل وإرفاقها يدويًا داخل نفس المحادثة.
-- لا يتم اعتبار الطلب مؤكدًا لمجرد فتح واتساب.
-
-## نتائج التحقق والاختبار
-- **تم التحقق منها هنا:**
-  - وجود صفحة `/orders` و `/orders/:orderId` وربطها في `App.jsx` و `Header.jsx` و `Footer.jsx`.
-  - وجود مستمع المزامنة بين التبويبات (`window.addEventListener('storage', ...)`).
-  - تطابق رسالة تأكيد الطلب في `CheckoutPage.jsx`.
-  - تثبيت عنوان التبويب `Bambino Baby Stroller`.
-  - حزم المشروع بالكامل في `Bambino_Updated.zip` دون `node_modules` أو `dist`.
-- **تحتاج اختبارًا محليًا / على هاتف حقيقي:**
-  - تشغيل `npm install` و `npm run build` (محجوب في هذه البيئة بسبب خطأ TLS: `UNABLE_TO_VERIFY_LEAF_SIGNATURE`).
-  - فتح تبويبين محليًا لتجربة تحديث حالة الطلب من الأدمن وملاحظة تغيّرها فورًا في صفحة **طلباتي**.
-  - التحقق من المظهر على شاشات الموبايل والوضعين الفاتح والداكن وتطبيق واتساب الفعلي.
+- [BACKEND_SETUP.md](./BACKEND_SETUP.md) — Environment setup, MongoDB, seeding, optional integrations
+- [API_DOCUMENTATION.md](./API_DOCUMENTATION.md) — Complete `/api/v1` REST endpoints (also live at `/api/v1/docs`)
+- [SECURITY.md](./SECURITY.md) — Security architecture, RBAC, CSRF, token rotation, production checklist
+"# Bambino_WebApp" 
+"# Bambino_WebApp" 
+"# Bambino_WepApp" 

@@ -4,7 +4,6 @@ import {
   faBell,
   faCheckDouble,
   faClipboardList,
-  faFlask,
   faTrash,
   faTriangleExclamation,
   faVolumeHigh,
@@ -20,7 +19,6 @@ export default function AdminNotificationsPage() {
     markNotificationRead,
     markAllNotificationsRead,
     clearNotifications,
-    simulateIncomingOrder,
   } = useStore();
   const { soundEnabled, toggleSound, playSound } = useSound();
   const navigate = useNavigate();
@@ -37,14 +35,6 @@ export default function AdminNotificationsPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => simulateIncomingOrder()}
-            className="btn-primary py-2 px-4 text-xs"
-          >
-            <FontAwesomeIcon icon={faFlask} />
-            <span>محاكاة طلب جديد</span>
-          </button>
           <button
             type="button"
             onClick={markAllNotificationsRead}

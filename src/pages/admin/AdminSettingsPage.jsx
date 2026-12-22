@@ -26,20 +26,31 @@ export default function AdminSettingsPage() {
     facebookGroupUrl: storeSettings.facebookGroupUrl || '',
     showroomHours: storeSettings.showroomHours || '',
     showroomLocation: storeSettings.showroomLocation || '',
+    contactEmail: storeSettings.contactEmail || '',
+    shippingFee: Number(storeSettings.shippingFee || 0),
+    freeShippingThreshold: Number(storeSettings.freeShippingThreshold || 0),
+    lowStockThreshold: Number(storeSettings.lowStockThreshold || 3),
+    allowGuestCheckout: storeSettings.allowGuestCheckout !== false,
   });
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
     const digits = String(form.whatsappIntl || '').replace(/\D/g, '');
     if (!digits) {
       showToast('يرجى إدخال رقم واتساب دولي صحيح (مثال: 201200987780).', 'error');
       return;
     }
-    updateStoreSettings({ ...form, whatsappIntl: digits });
+    await updateStoreSettings({
+      ...form,
+      whatsappIntl: digits,
+      shippingFee: Math.max(0, Number(form.shippingFee || 0)),
+      freeShippingThreshold: Math.max(0, Number(form.freeShippingThreshold || 0)),
+      lowStockThreshold: Math.max(1, Number(form.lowStockThreshold || 3)),
+    });
   };
 
-  const handleExportJson = () => {
-    const data = exportCatalogData();
+  const handleExportJson = async () => {
+    const data = await exportCatalogData();
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -99,7 +110,7 @@ export default function AdminSettingsPage() {
           <span>إعدادات المتجر ونقل البيانات</span>
         </h2>
         <p className="text-xs text-ink-muted dark:text-ink-darkMuted mt-1">
-          جميع الإعدادات والتعديلات تُحفظ محلياً في LocalStorage على هذا الجهاز فقط (لا يوجد خادم أو مزامنة تلقائية بين الأجهزة).
+          يتم حفظ جميع إعدادات المتجر والشحن والكتالوج مباشرةً في قاعدة بيانات MongoDB ومزامنتها عبر جميع الأجهزة.
         </p>
       </div>
 
@@ -167,6 +178,55 @@ export default function AdminSettingsPage() {
               className="boutique-input"
             />
           </div>
+          <div>
+            <label className="boutique-label">البريد الإلكتروني للتواصل</label>
+            <input
+              type="email"
+              dir="ltr"
+              value={form.contactEmail}
+              onChange={(e) => setForm({ ...form, contactEmail: e.target.value })}
+              className="boutique-input text-start"
+            />
+          </div>
+          <div>
+            <label className="boutique-label">مصاريف الشحن الافتراضية (EGP)</label>
+            <input
+              type="number"
+              min="0"
+              value={form.shippingFee}
+              onChange={(e) => setForm({ ...form, shippingFee: e.target.value })}
+              className="boutique-input tabular-nums"
+            />
+          </div>
+          <div>
+            <label className="boutique-label">الحد الأدنى للشحن المجاني (0 = غير مفعل)</label>
+            <input
+              type="number"
+              min="0"
+              value={form.freeShippingThreshold}
+              onChange={(e) => setForm({ ...form, freeShippingThreshold: e.target.value })}
+              className="boutique-input tabular-nums"
+            />
+          </div>
+          <div>
+            <label className="boutique-label">تنبيه انخفاض المخزون عند</label>
+            <input
+              type="number"
+              min="1"
+              value={form.lowStockThreshold}
+              onChange={(e) => setForm({ ...form, lowStockThreshold: e.target.value })}
+              className="boutique-input tabular-nums"
+            />
+          </div>
+          <label className="sm:col-span-2 flex items-center gap-2.5 text-sm font-medium text-ink dark:text-ink-dark cursor-pointer">
+            <input
+              type="checkbox"
+              checked={form.allowGuestCheckout}
+              onChange={(e) => setForm({ ...form, allowGuestCheckout: e.target.checked })}
+              className="w-4 h-4 accent-brand-pink rounded"
+            />
+            <span>السماح بإتمام الطلب للزوار (Guest Checkout) بدون اشتراط إنشاء حساب</span>
+          </label>
         </div>
 
         <div className="pt-2">

@@ -71,14 +71,15 @@ export default function AdminOrdersPage() {
   const getStatusMeta = (id) =>
     orderStatuses.find((s) => s.id === id) || { arabicLabel: id, color: 'sky' };
 
-  const handleStatusChange = (order, nextStatusId) => {
+  const handleStatusChange = async (order, nextStatusId) => {
     if (!order || order.status === nextStatusId) return;
     const prevStatus = order.status;
-    updateOrderStatus(order.id, nextStatusId);
+    const res = await updateOrderStatus(order.id, nextStatusId);
+    if (!res) return;
     const meta = getStatusMeta(nextStatusId);
-    const msg = buildOrderStatusMessage(order, meta.arabicLabel);
+    const msg = buildOrderStatusMessage(res.order || order, meta.arabicLabel);
     setNotifyPrompt({
-      order,
+      order: res.order || order,
       prevStatus,
       newStatus: nextStatusId,
       message: msg,

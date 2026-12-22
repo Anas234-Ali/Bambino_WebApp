@@ -14,6 +14,7 @@ import {
   faXmark,
 } from '@fortawesome/free-solid-svg-icons';
 import { useStore } from '../../context/StoreContext';
+import { uploadsApi } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import ConfirmModal from '../../components/common/ConfirmModal';
 import { formatPrice } from '../../utils/formatters';
@@ -87,25 +88,27 @@ export default function AdminProductsPage() {
     setModalOpen(true);
   };
 
-  const handleFileUpload = (e) => {
+  const handleFileUpload = async (e) => {
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
-    files.forEach((file) => {
+    for (const file of files) {
       if (!file.type.startsWith('image/')) {
         showToast('يُسمح برفع ملفات الصور فقط.', 'error');
-        return;
+        continue;
       }
-      if (file.size > 2.5 * 1024 * 1024) {
-        showToast('حجم الصورة يجب ألا يتجاوز 2.5 ميجابايت.', 'error');
-        return;
+      if (file.size > 5 * 1024 * 1024) {
+        showToast('حجم الصورة يجب ألا يتجاوز 5 ميجابايت.', 'error');
+        continue;
       }
-      const reader = new FileReader();
-      reader.onload = () => {
-        setForm((prev) => ({ ...prev, images: [...prev.images, reader.result] }));
-      };
-      reader.onerror = () => showToast('تعذر قراءة ملف الصورة.', 'error');
-      reader.readAsDataURL(file);
-    });
+      try {
+        const res = await uploadsApi.single(file, 'products');
+        if (res?.data?.url) {
+          setForm((prev) => ({ ...prev, images: [...prev.images, res.data.url] }));
+        }
+      } catch (err) {
+        showToast(err.message || 'تعذر رفع الصورة للخادم.', 'error');
+      }
+    }
     e.target.value = '';
   };
 
@@ -144,28 +147,32 @@ export default function AdminProductsPage() {
     setNewVariantLabel('');
   };
 
-  const uploadVariantImage = (variantId, file) => {
+  const uploadVariantImage = async (variantId, file) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
       showToast('يُسمح برفع الصور فقط.', 'error');
       return;
     }
-    if (file.size > 3 * 1024 * 1024) {
-      showToast('حجم الصورة يجب ألا يتجاوز 3 ميجابايت.', 'error');
+    if (file.size > 5 * 1024 * 1024) {
+      showToast('حجم الصورة يجب ألا يتجاوز 5 ميجابايت.', 'error');
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => setForm((prev) => ({
-      ...prev,
-      variants: prev.variants.map((variant) => variant.id === variantId
-        ? { ...variant, image: String(reader.result || '') }
-        : variant),
-    }));
-    reader.onerror = () => showToast('تعذر قراءة الصورة.', 'error');
-    reader.readAsDataURL(file);
+    try {
+      const res = await uploadsApi.single(file, 'variants');
+      if (res?.data?.url) {
+        setForm((prev) => ({
+          ...prev,
+          variants: prev.variants.map((variant) =>
+            variant.id === variantId ? { ...variant, image: res.data.url } : variant
+          ),
+        }));
+      }
+    } catch (err) {
+      showToast(err.message || 'تعذر رفع صورة اللون.', 'error');
+    }
   };
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
     const price = Number(form.originalPrice);
     const discounted = Number(form.discountedPrice || 0);
@@ -196,14 +203,14 @@ export default function AdminProductsPage() {
       variants: form.variants.map((variant) => ({ ...variant, price: Number(variant.price || discounted || price), stock: Math.max(0, Number(variant.stock ?? stock)) })),
     };
 
-    const saved = editingId ? updateProduct(editingId, payload) : addProduct(payload);
+    const saved = editingId ? await updateProduct(editingId, payload) : await addProduct(payload);
     if (saved !== false && saved !== null) setModalOpen(false);
   };
 
-  const handleAddCategory = (e) => {
+  const handleAddCategory = async (e) => {
     e.preventDefault();
     if (!catName.trim()) return;
-    addCategory({
+    await addCategory({
       name: catName.trim(),
       description: catDesc.trim() || 'قسم جديد في معرض بامبينو.',
       image: catImage.trim(),
